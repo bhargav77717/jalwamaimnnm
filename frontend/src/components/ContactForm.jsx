@@ -10,6 +10,44 @@ import { Mail, MessageSquare, User } from 'lucide-react';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Extracted function for tracking page visits
+const trackPageVisit = async () => {
+  try {
+    await axios.post(`${API}/analytics/visit`, {
+      page: window.location.pathname,
+      user_agent: navigator.userAgent,
+    });
+  } catch (error) {
+    // Error tracking would go here (e.g., Sentry)
+  }
+};
+
+// Extracted function for form submission
+const submitContactForm = async (formData) => {
+  const response = await axios.post(`${API}/contact`, formData);
+  return response;
+};
+
+// Form field component
+const FormField = ({ id, name, type, label, icon: Icon, value, onChange, required, as: Component = Input, ...props }) => (
+  <div className="space-y-2">
+    <Label htmlFor={id} className="text-base font-medium flex items-center gap-2 text-gray-300">
+      <Icon className="h-4 w-4 text-blue-500" />
+      {label}
+    </Label>
+    <Component
+      id={id}
+      name={name}
+      type={type}
+      value={value}
+      onChange={onChange}
+      required={required}
+      className={`text-base bg-gray-900/50 border-gray-700 text-white placeholder:text-gray-500 focus:border-blue-500 ${Component === Textarea ? 'resize-none' : 'h-12'}`}
+      {...props}
+    />
+  </div>
+);
+
 const ContactForm = () => {
   const [formData, setFormData] = useState({
     name: '',
@@ -19,17 +57,7 @@ const ContactForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const trackVisit = async () => {
-      try {
-        await axios.post(`${API}/analytics/visit`, {
-          page: window.location.pathname,
-          user_agent: navigator.userAgent,
-        });
-      } catch (error) {
-        console.error('Failed to track visit:', error);
-      }
-    };
-    trackVisit();
+    trackPageVisit();
   }, []);
 
   const handleChange = (e) => {
@@ -45,7 +73,7 @@ const ContactForm = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await axios.post(`${API}/contact`, formData);
+      const response = await submitContactForm(formData);
       
       if (response.status === 200) {
         toast({
@@ -60,7 +88,6 @@ const ContactForm = () => {
         });
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
       toast({
         title: 'Error',
         description: 'Failed to send your message. Please try again.',
@@ -85,56 +112,42 @@ const ContactForm = () => {
           </div>
           <div className="p-8 md:p-10">
             <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-base font-medium flex items-center gap-2 text-gray-300">
-                  <User className="h-4 w-4 text-blue-500" />
-                  Name
-                </Label>
-                <Input
-                  id="name"
-                  name="name"
-                  type="text"
-                  placeholder="Your name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  className="h-12 text-base bg-gray-900/50 border-gray-700 text-white placeholder:text-gray-500 focus:border-blue-500"
-                />
-              </div>
+              <FormField
+                id="name"
+                name="name"
+                type="text"
+                label="Name"
+                icon={User}
+                placeholder="Your name"
+                value={formData.name}
+                onChange={handleChange}
+                required
+              />
 
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-base font-medium flex items-center gap-2 text-gray-300">
-                  <Mail className="h-4 w-4 text-blue-500" />
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="your.email@example.com"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className="h-12 text-base bg-gray-900/50 border-gray-700 text-white placeholder:text-gray-500 focus:border-blue-500"
-                />
-              </div>
+              <FormField
+                id="email"
+                name="email"
+                type="email"
+                label="Email"
+                icon={Mail}
+                placeholder="your.email@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
 
-              <div className="space-y-2">
-                <Label htmlFor="message" className="text-base font-medium flex items-center gap-2 text-gray-300">
-                  <MessageSquare className="h-4 w-4 text-blue-500" />
-                  Message
-                </Label>
-                <Textarea
-                  id="message"
-                  name="message"
-                  placeholder="Tell us what's on your mind..."
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  rows={5}
-                  className="text-base resize-none bg-gray-900/50 border-gray-700 text-white placeholder:text-gray-500 focus:border-blue-500"
-                />
-              </div>
+              <FormField
+                id="message"
+                name="message"
+                label="Message"
+                icon={MessageSquare}
+                placeholder="Tell us what's on your mind..."
+                value={formData.message}
+                onChange={handleChange}
+                required
+                as={Textarea}
+                rows={5}
+              />
 
               <Button
                 type="submit"

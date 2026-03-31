@@ -6,7 +6,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
 
@@ -65,11 +65,11 @@ class AnalyticsCreate(BaseModel):
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
-async def root():
+async def root() -> Dict[str, str]:
     return {"message": "Hello World"}
 
 @api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
+async def create_status_check(input: StatusCheckCreate) -> StatusCheck:
     status_dict = input.model_dump()
     status_obj = StatusCheck(**status_dict)
     
@@ -81,7 +81,7 @@ async def create_status_check(input: StatusCheckCreate):
     return status_obj
 
 @api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
+async def get_status_checks() -> List[StatusCheck]:
     # Exclude MongoDB's _id field from the query results
     status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
     
@@ -94,7 +94,7 @@ async def get_status_checks():
 
 # Contact Form Routes
 @api_router.post("/contact", response_model=ContactSubmission)
-async def create_contact_submission(input: ContactCreate):
+async def create_contact_submission(input: ContactCreate) -> ContactSubmission:
     try:
         contact_dict = input.model_dump()
         contact_obj = ContactSubmission(**contact_dict)
@@ -109,7 +109,7 @@ async def create_contact_submission(input: ContactCreate):
         raise HTTPException(status_code=500, detail="Failed to submit contact form")
 
 @api_router.get("/contacts", response_model=List[ContactSubmission])
-async def get_contact_submissions():
+async def get_contact_submissions() -> List[ContactSubmission]:
     try:
         contacts = await db.contacts.find({}, {"_id": 0}).to_list(1000)
         
@@ -124,7 +124,7 @@ async def get_contact_submissions():
 
 # Analytics Routes
 @api_router.post("/analytics/visit", response_model=AnalyticsVisit)
-async def track_page_visit(input: AnalyticsCreate):
+async def track_page_visit(input: AnalyticsCreate) -> AnalyticsVisit:
     try:
         visit_dict = input.model_dump()
         visit_obj = AnalyticsVisit(**visit_dict)
@@ -139,7 +139,7 @@ async def track_page_visit(input: AnalyticsCreate):
         raise HTTPException(status_code=500, detail="Failed to track visit")
 
 @api_router.get("/analytics")
-async def get_analytics():
+async def get_analytics() -> Dict[str, Any]:
     try:
         total_visits = await db.analytics.count_documents({})
         recent_visits = await db.analytics.find({}, {"_id": 0}).limit(100).to_list(100)
@@ -175,5 +175,5 @@ app.add_middleware(
 )
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
+async def shutdown_db_client() -> None:
     client.close()
