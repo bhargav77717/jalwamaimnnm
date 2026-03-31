@@ -5,6 +5,10 @@ import { ArrowRight } from 'lucide-react';
 const HeroSection = () => {
   const registerLink = 'https://www.jaiclub37.com/#/register?invitationCode=22188109813';
 
+  const handleButtonClick = () => {
+    window.open(registerLink, '_blank', 'noopener,noreferrer');
+  };
+
   const handleLoginClick = () => {
     window.open(registerLink, '_blank', 'noopener,noreferrer');
   };
@@ -13,7 +17,23 @@ const HeroSection = () => {
     <section className="py-12 md:py-20 px-4 bg-black">
       <div className="container mx-auto max-w-6xl">
         <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Login</h1>
+          <h1 className="text-4xl md:text-5xl font-bold text-white mb-6">Login</h1>
+          
+          <div className="flex items-center justify-center gap-3 md:gap-4 mb-8">
+            <Button
+              onClick={handleButtonClick}
+              variant="outline"
+              className="text-sm md:text-base px-6 md:px-8 py-3 border-2 border-blue-500 text-blue-400 bg-transparent hover:bg-blue-500/10 transition-all duration-300 hover:scale-105 font-semibold"
+            >
+              Register
+            </Button>
+            <Button
+              onClick={handleButtonClick}
+              className="text-sm md:text-base px-6 md:px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white transition-all duration-300 hover:scale-105 shadow-md hover:shadow-lg hover:shadow-blue-500/50 font-semibold"
+            >
+              Login Now
+            </Button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6 md:gap-8 mb-8">
