@@ -1,9 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 
 const Footer = () => {
-  const navigate = useNavigate();
-  
   const footerLinks = [
     { name: 'About Us', href: '#' },
     { name: 'Contact Us', href: '#' },
@@ -25,12 +22,6 @@ const Footer = () => {
                 {link.name}
               </a>
             ))}
-            <button
-              onClick={() => navigate('/admin')}
-              className="text-gray-400 hover:text-blue-400 transition-colors duration-300 text-sm md:text-base font-medium hover:underline underline-offset-4"
-            >
-              Admin
-            </button>
           </div>
           <div className="border-t border-gray-800 w-full max-w-md mb-6"></div>
           <p className="text-gray-500 text-sm md:text-base text-center">

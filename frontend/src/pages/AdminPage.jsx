@@ -1,11 +1,97 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from '../components/ui/button';
-import { ArrowLeft, Mail, User, MessageSquare, Calendar, RefreshCw } from 'lucide-react';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { ArrowLeft, Mail, User, MessageSquare, Calendar, RefreshCw, Lock, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from '../hooks/use-toast';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// Simple password - you can change this
+const ADMIN_PASSWORD = 'admin123';
+
+// Login component
+const AdminLogin = ({ onLogin }) => {
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    if (password === ADMIN_PASSWORD) {
+      sessionStorage.setItem('adminAuth', 'true');
+      toast({
+        title: 'Success!',
+        description: 'Login successful',
+      });
+      onLogin();
+    } else {
+      toast({
+        title: 'Error',
+        description: 'Incorrect password',
+        variant: 'destructive',
+      });
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-black flex items-center justify-center px-4">
+      <div className="w-full max-w-md">
+        <div className="bg-gradient-to-br from-gray-900 to-black rounded-3xl shadow-2xl shadow-blue-500/20 border border-gray-800 overflow-hidden">
+          <div className="text-center space-y-2 p-8 bg-gradient-to-br from-gray-800/50 to-black">
+            <div className="flex justify-center mb-4">
+              <div className="bg-blue-600/20 p-4 rounded-full border border-blue-500/50">
+                <Lock className="h-8 w-8 text-blue-500" />
+              </div>
+            </div>
+            <h2 className="text-3xl font-bold text-white">Admin Access</h2>
+            <p className="text-base text-gray-400">
+              Enter password to continue
+            </p>
+          </div>
+          <div className="p-8">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-base font-medium text-gray-300">
+                  Password
+                </Label>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter admin password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="h-12 text-base bg-gray-900/50 border-gray-700 text-white placeholder:text-gray-500 focus:border-blue-500"
+                  autoFocus
+                />
+              </div>
+
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full h-12 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-base font-semibold transition-all duration-300 hover:scale-105 shadow-lg shadow-blue-500/50"
+              >
+                {loading ? 'Checking...' : 'Login'}
+              </Button>
+            </form>
+            <div className="mt-6 text-center">
+              <p className="text-sm text-gray-500">
+                Default password: <span className="text-gray-400 font-mono">admin123</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // Contact card component
 const ContactCard = ({ contact }) => {
@@ -49,7 +135,8 @@ const ContactCard = ({ contact }) => {
   );
 };
 
-const AdminPage = () => {
+// Main admin dashboard component
+const AdminDashboard = () => {
   const [contacts, setContacts] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,11 +154,20 @@ const AdminPage = () => {
       setContacts(contactsRes.data);
       setAnalytics(analyticsRes.data);
     } catch (error) {
-      console.error('Error fetching data:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch data',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('adminAuth');
+    window.location.reload();
   };
 
   useEffect(() => {
@@ -106,14 +202,24 @@ const AdminPage = () => {
               </Button>
               <h1 className="text-2xl md:text-3xl font-bold text-white">Admin Dashboard</h1>
             </div>
-            <Button
-              onClick={fetchData}
-              disabled={refreshing}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={fetchData}
+                disabled={refreshing}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+              <Button
+                onClick={handleLogout}
+                variant="outline"
+                className="border-red-700 text-red-400 hover:bg-red-900/20 hover:border-red-500"
+              >
+                <LogOut className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -156,6 +262,28 @@ const AdminPage = () => {
       </div>
     </div>
   );
+};
+
+// Main component with authentication check
+const AdminPage = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const auth = sessionStorage.getItem('adminAuth');
+    if (auth === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleLogin = () => {
+    setIsAuthenticated(true);
+  };
+
+  if (!isAuthenticated) {
+    return <AdminLogin onLogin={handleLogin} />;
+  }
+
+  return <AdminDashboard />;
 };
 
 export default AdminPage;
